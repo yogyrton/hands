@@ -169,4 +169,25 @@ class MonthlyFinanceOverviewTest extends TestCase
 
         Carbon::setTestNow();
     }
+
+    public function test_widget_shows_half_certificates_row(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => UserRole::Admin]));
+        Carbon::setTestNow('2026-09-15');
+
+        Certificate::create([
+            'number' => 'H-1', 'type' => CertificateType::Money, 'status' => CertificateStatus::Active,
+            'initial_amount' => 300, 'remaining_amount' => 300,
+            'sold_at' => '2026-09-01', 'expires_at' => '2026-12-01',
+        ]);
+
+        Livewire::test(MonthlyFinanceOverview::class)
+            ->assertOk()
+            ->assertSee('+ ½ сертификатов', false)
+            ->assertSee('+ ½ сертификатов 150.00', false)
+            ->assertSee('осталось отходить')
+            ->assertSee('150.00 р'); // осталось выплатить: половина от 300
+
+        Carbon::setTestNow();
+    }
 }

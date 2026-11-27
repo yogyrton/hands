@@ -157,4 +157,48 @@ class MonthlyFinanceTest extends TestCase
         // Прибыль отрицательная: 0 − 0 − 1900 постоянных.
         $this->assertSame(-1900.0, $f->profit);
     }
+
+    public function test_half_certificates_variant_takes_half_of_sales_and_pays_cert_visits_from_other_half(): void
+    {
+        $this->fixedExpenses(); // постоянные 1900
+        $when = Carbon::create(2026, 9, 10, 12);
+        $anna = $this->master();
+        $service = $this->service();
+
+        // Продали сертификат за 300 → в прибыль 150.
+        $cert = Certificate::create([
+            'number' => '901', 'type' => CertificateType::Money, 'status' => CertificateStatus::Active,
+            'initial_amount' => 300, 'remaining_amount' => 200,
+            'sold_at' => Carbon::create(2026, 9, 5), 'expires_at' => Carbon::create(2027, 9, 5),
+        ]);
+
+        // Визит за деньги 1000 → зарплата 500, из прибыли.
+        $this->visit($anna, $service, 1000, $when);
+        // Визит по нашему сертификату на 100 → зарплата 50, из второй половины серта.
+        Visit::create([
+            'master_id' => $anna->id, 'service_id' => $service->id, 'certificate_id' => $cert->id,
+            'base_price' => 100, 'service_price' => 100, 'paid_amount' => 0,
+            'payment_type' => PaymentType::Certificate, 'performed_at' => $when,
+        ]);
+        // Визит по старому сертификату из Excel на 80 → зарплата 40, из прибыли.
+        Visit::create([
+            'master_id' => $anna->id, 'service_id' => $service->id, 'external_certificate_number' => 'X-1',
+            'base_price' => 80, 'service_price' => 80, 'paid_amount' => 0,
+            'payment_type' => PaymentType::CertificateExternal, 'performed_at' => $when,
+        ]);
+
+        $f = MonthlyFinance::for(2026, 9);
+
+        // Основной расчёт не меняется: 1000 + 300 − 590 − 1900.
+        $this->assertSame(590.0, $f->salary_total);
+        $this->assertSame(-1190.0, $f->profit);
+
+        $h = $f->half;
+        $this->assertSame(150.0, $h->certs);
+        $this->assertSame(50.0, $h->cert_salary);
+        $this->assertSame(1150.0, $h->revenue);
+        $this->assertSame(540.0, $h->salary);
+        $this->assertSame(2440.0, $h->costs);
+        $this->assertSame(-1290.0, $h->profit);
+    }
 }

@@ -52,6 +52,74 @@
             </div>
         </div>
 
+        {{-- Вариант «½ сертификатов»: для сравнения с рядом выше --}}
+        @php($h = $s->half)
+        @php($ph = $prev->half)
+        @php($onDate = $this->isCurrentMonth() ? '' : ' (на сегодня)')
+        <div style="font-size:.78rem; opacity:.6; margin:1.1rem 0 .5rem;">Вариант: с сертификата в прибыль сразу половина, вторая половина — мастерам за будущие визиты</div>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(13rem, 1fr)); gap:1rem;">
+            {{-- Прибыль (½ сертификатов) --}}
+            <div style="{{ $panel }} padding:1rem 1.1rem; position:relative; overflow:hidden;">
+                <div style="position:absolute; inset:0 auto 0 0; width:4px; background:{{ $h->profit >= 0 ? '#22c55e' : '#ef4444' }};"></div>
+                <div style="font-size:.78rem; opacity:.6; text-transform:uppercase; letter-spacing:.04em;">Прибыль за месяц</div>
+                <div style="font-size:2rem; font-weight:800; line-height:1.15; margin-top:.3rem; color:{{ $h->profit >= 0 ? '#22c55e' : '#ef4444' }};">
+                    {{ $this->money($h->profit) }} р
+                </div>
+                <div style="font-size:.78rem; opacity:.55; margin-top:.4rem; line-height:1.5;">
+                    касса {{ $this->money($s->revenue_visits) }}<br>
+                    + ½ сертификатов {{ $this->money($h->certs) }} <span style="opacity:.8;">(из {{ $this->money($s->revenue_certs) }})</span><br>
+                    − зарплата {{ $this->money($h->salary) }} <span style="opacity:.8;">(без визитов по сертификатам)</span><br>
+                    @if($h->cert_salary > 0)
+                        <span style="color:#f59e0b; opacity:1;">зп по сертификатам {{ $this->money($h->cert_salary) }} (из отложенных)</span><br>
+                    @endif
+                    − постоянные {{ $this->money($s->fixed_total) }}
+                </div>
+                @php($dh = $this->changeText($h->profit, $ph->profit))
+                <div style="font-size:.78rem; margin-top:.35rem; color:{{ $dh['up'] ? '#22c55e' : '#ef4444' }};">
+                    {{ $dh['up'] ? '▲' : '▼' }} {{ $dh['text'] }}
+                    <span style="opacity:.6;">к {{ $prev->label }} ({{ $this->money($ph->profit) }} р)</span>
+                </div>
+            </div>
+
+            {{-- Выручка --}}
+            <div style="{{ $panel }} padding:1rem 1.1rem;">
+                <div style="font-size:.78rem; opacity:.6; text-transform:uppercase; letter-spacing:.04em;">Выручка (все деньги)</div>
+                <div style="font-size:1.6rem; font-weight:700; margin-top:.3rem;">{{ $this->money($s->revenue) }} р</div>
+                <div style="font-size:.78rem; opacity:.55; margin-top:.4rem;">визиты по кассе {{ $this->money($s->revenue_visits) }} + сертификаты {{ $this->money($s->revenue_certs) }}</div>
+            </div>
+
+            {{-- Траты --}}
+            <div style="{{ $panel }} padding:1rem 1.1rem;">
+                <div style="font-size:.78rem; opacity:.6; text-transform:uppercase; letter-spacing:.04em;">Траты за месяц</div>
+                <div style="font-size:1.6rem; font-weight:700; margin-top:.3rem;">{{ $this->money($h->costs) }} р</div>
+                <div style="font-size:.78rem; opacity:.55; margin-top:.4rem;">зарплата {{ $this->money($h->salary) }} + постоянные {{ $this->money($s->fixed_total) }}</div>
+                @if($h->cert_salary > 0)
+                    <div style="font-size:.78rem; margin-top:.35rem; color:#f59e0b;">вся зарплата {{ $this->money($s->salary_total) }}, из них {{ $this->money($h->cert_salary) }} за визиты по сертификатам — в траты месяца не входят: эти деньги отложены заранее, при продаже сертификатов</div>
+                @endif
+            </div>
+
+            {{-- Сертификаты: отхожено за месяц и осталось --}}
+            @php($obligations = $this->outstandingCerts())
+            @php($row = 'font-size:.85rem; display:flex; justify-content:space-between; gap:.75rem;')
+            <div style="{{ $panel }} padding:1rem 1.1rem;">
+                <div style="font-size:.78rem; opacity:.6; text-transform:uppercase; letter-spacing:.04em;">Сертификаты</div>
+
+                <div style="{{ $row }} margin-top:.55rem;">
+                    <span style="opacity:.7;">отхожено за месяц</span><b>{{ $this->money($h->cert_covered) }} р</b>
+                </div>
+                <div style="{{ $row }} margin-top:.2rem; color:#f59e0b;">
+                    <span>мастерам зп</span><b>{{ $this->money($h->cert_salary) }} р</b>
+                </div>
+
+                <div style="{{ $row }} margin-top:.7rem; padding-top:.6rem; {{ $rowBorder }}">
+                    <span style="opacity:.7;">осталось отходить{{ $onDate }}</span><b>{{ $this->money($obligations) }} р</b>
+                </div>
+                <div style="{{ $row }} margin-top:.2rem; opacity:.75;">
+                    <span>долг мастерам</span><span>{{ $this->money(round($obligations / 2, 2)) }} р</span>
+                </div>
+            </div>
+        </div>
+
         {{-- Две колонки: зарплата мастеров и постоянные расходы --}}
         <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(18rem, 1fr)); gap:1rem; margin-top:1rem;">
             {{-- Зарплата мастеров --}}

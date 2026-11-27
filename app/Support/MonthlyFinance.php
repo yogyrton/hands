@@ -53,6 +53,18 @@ class MonthlyFinance
         $costsTotal = round($salaryTotal + $fixedTotal, 2);
         $profit = round($revenue - $costsTotal, 2);
 
+        // Вариант «½ сертификатов» (сравнивается с основным на инфопанели):
+        // с проданного сертификата в прибыль сразу идёт половина, вторая — мастерам
+        // за будущие визиты. Поэтому зарплата за визиты по нашим сертификатам
+        // платится из этой второй половины и прибыль месяца визита не уменьшает.
+        // Старые сертификаты из Excel не в счёт: их продажи в системе нет.
+        $certsHalf = round($revenueCerts / 2, 2);
+        $certCovered = round(self::ownCertCovered($start, $end), 2);
+        $certSalary = round($certCovered / 2, 2);
+        $halfRevenue = round($revenueVisits + $certsHalf, 2);
+        $halfSalary = round($salaryTotal - $certSalary, 2);
+        $halfCosts = round($halfSalary + $fixedTotal, 2);
+
         return (object) [
             'year' => $year,
             'month' => $month,
@@ -66,9 +78,32 @@ class MonthlyFinance
             'fixed_total' => $fixedTotal,
             'costs_total' => $costsTotal,
             'profit' => $profit,
+            'half' => (object) [
+                'certs' => $certsHalf,
+                'cert_covered' => $certCovered,
+                'cert_salary' => $certSalary,
+                'revenue' => $halfRevenue,
+                'salary' => $halfSalary,
+                'costs' => $halfCosts,
+                'profit' => round($halfRevenue - $halfCosts, 2),
+            ],
             'certs' => self::soldCertificates($start, $end),
             'special_terms' => self::specialTerms($start, $end),
         ];
+    }
+
+    /**
+     * Стоимость услуг за период, покрытая нашими сертификатами (без доплаты
+     * клиента). Визиты по старым сертификатам из Excel сюда не входят.
+     */
+    private static function ownCertCovered(Carbon $start, Carbon $end): float
+    {
+        return (float) Visit::query()
+            ->whereNotNull('certificate_id')
+            ->whereBetween('performed_at', [$start, $end])
+            ->toBase()
+            ->selectRaw('COALESCE(SUM(service_price - paid_amount), 0) as total')
+            ->value('total');
     }
 
     /**
