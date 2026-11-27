@@ -186,6 +186,7 @@ class MonthlyFinanceOverviewTest extends TestCase
             ->assertSee('+ ½ сертификатов', false)
             ->assertSee('+ ½ сертификатов 150.00', false)
             ->assertSee('осталось отходить')
+            ->assertSee('Прибыль за всё время')
             ->assertSee('150.00 р'); // осталось выплатить: половина от 300
 
         Carbon::setTestNow();

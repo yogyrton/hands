@@ -75,6 +75,15 @@ class MonthlyFinanceOverview extends Widget
     }
 
     /**
+     * Итог за всё время по варианту «½ сертификатов». Считаем с августа 2026:
+     * июль — месяц перехода на систему, его цифры неполные.
+     */
+    public function totalSummary(): object
+    {
+        return MonthlyFinance::totalSince(2026, 8);
+    }
+
+    /**
      * Итоги предыдущего месяца — для сравнения (стрелка ▲/▼ и процент).
      */
     public function previousSummary(): object

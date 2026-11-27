@@ -93,6 +93,42 @@ class MonthlyFinance
     }
 
     /**
+     * Итог за период с указанного месяца по текущий включительно: сумма
+     * помесячных расчётов (постоянные расходы — за каждый месяц).
+     */
+    public static function totalSince(int $year, int $month): object
+    {
+        $from = Carbon::create($year, $month, 1)->startOfMonth();
+        $last = Carbon::now()->startOfMonth();
+
+        $sum = ['revenue' => 0.0, 'revenue_visits' => 0.0, 'revenue_certs' => 0.0, 'salary_total' => 0.0,
+            'fixed_total' => 0.0, 'profit' => 0.0];
+        $half = ['certs' => 0.0, 'cert_covered' => 0.0, 'cert_salary' => 0.0, 'revenue' => 0.0,
+            'salary' => 0.0, 'costs' => 0.0, 'profit' => 0.0];
+        $months = 0;
+
+        for ($d = $from->copy(); $d <= $last; $d->addMonthNoOverflow()) {
+            $f = self::for($d->year, $d->month);
+            foreach ($sum as $k => $v) {
+                $sum[$k] = $v + $f->{$k};
+            }
+            foreach ($half as $k => $v) {
+                $half[$k] = $v + $f->half->{$k};
+            }
+            $months++;
+        }
+
+        $round = fn (array $a): array => array_map(fn (float $v): float => round($v, 2), $a);
+
+        return (object) [
+            ...$round($sum),
+            'months' => $months,
+            'label' => (self::MONTHS[$from->month] ?? '').' '.$from->year.' — '.(self::MONTHS[$last->month] ?? '').' '.$last->year,
+            'half' => (object) $round($half),
+        ];
+    }
+
+    /**
      * Стоимость услуг за период, покрытая нашими сертификатами (без доплаты
      * клиента). Визиты по старым сертификатам из Excel сюда не входят.
      */

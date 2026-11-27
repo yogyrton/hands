@@ -201,4 +201,27 @@ class MonthlyFinanceTest extends TestCase
         $this->assertSame(2440.0, $h->costs);
         $this->assertSame(-1290.0, $h->profit);
     }
+
+    public function test_total_since_sums_months_up_to_current(): void
+    {
+        $this->fixedExpenses(); // постоянные 1900 в месяц
+        Carbon::setTestNow('2026-10-15');
+        $anna = $this->master();
+        $service = $this->service();
+
+        $this->visit($anna, $service, 1000, Carbon::create(2026, 7, 10, 12)); // июль — не в счёт
+        $this->visit($anna, $service, 1000, Carbon::create(2026, 8, 10, 12));
+        $this->visit($anna, $service, 2000, Carbon::create(2026, 10, 10, 12));
+
+        $t = MonthlyFinance::totalSince(2026, 8);
+
+        // Август, сентябрь, октябрь: касса 3000, зарплата 1500, постоянные 3 × 1900.
+        $this->assertSame(3, $t->months);
+        $this->assertSame(3000.0, $t->revenue_visits);
+        $this->assertSame(1500.0, $t->half->salary);
+        $this->assertSame(5700.0, $t->fixed_total);
+        $this->assertSame(-4200.0, $t->half->profit);
+
+        Carbon::setTestNow();
+    }
 }
